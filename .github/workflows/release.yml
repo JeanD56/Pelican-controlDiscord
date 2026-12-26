@@ -26,4 +26,9 @@ jobs:
         run: |
           test "v$(jq -r .version control-discord/plugin.json)" = "$TAG"
           zip -r control-discord.zip control-discord
-          gh release create "$TAG" control-discord.zip --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --title "$TAG"
+          # Release déjà créée depuis le site (c'est elle qui a posé le tag) : le zip y est ajouté, le reste est gardé.
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" control-discord.zip --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$TAG" control-discord.zip --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --title "$TAG"
+          fi
