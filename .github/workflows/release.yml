@@ -1,0 +1,29 @@
+name: Release
+
+# Sur un tag vX.Y.Z égal à la version de plugin.json : tests, puis release avec control-discord.zip, à importer dans le panel.
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    needs: ci
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Créer la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          test "v$(jq -r .version control-discord/plugin.json)" = "$TAG"
+          zip -r control-discord.zip control-discord
+          gh release create "$TAG" control-discord.zip --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --title "$TAG"

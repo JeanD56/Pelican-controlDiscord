@@ -1,0 +1,60 @@
+name: CI
+
+# Tests dans le code du panel, puis installation réelle : le panel doit rester debout.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: extension
+      - uses: actions/checkout@v7
+        with:
+          repository: pelican-dev/panel
+          ref: v1.0.0   # version en service, à avancer avec elle
+          path: panel
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: bcmath, gd, intl, pdo_sqlite, zip
+          coverage: none
+      - name: Installer le panel
+        working-directory: panel
+        run: composer install --no-interaction --no-progress
+      - name: Tests de l'extension
+        run: extension/tests/lancer.sh panel
+      - name: Installer l'extension dans un panel neuf
+        working-directory: panel
+        run: |
+          {
+            echo "APP_ENV=production"
+            echo "APP_KEY=base64:$(openssl rand -base64 32)"
+            echo "APP_URL=http://127.0.0.1:8899"
+            echo "APP_INSTALLED=true"
+            echo "DB_CONNECTION=sqlite"
+            echo "DB_DATABASE=essai.sqlite"
+            echo "CACHE_STORE=file"
+            echo "SESSION_DRIVER=file"
+            echo "QUEUE_CONNECTION=sync"
+          } > .env
+          touch database/essai.sqlite
+          php artisan migrate --force --seed
+          php artisan p:plugin:install control-discord
+          php artisan p:plugin:list | grep -q enabled
+          php artisan p:control-discord:jeton > jeton.txt
+          php artisan serve --host 127.0.0.1 --port 8899 > /dev/null 2>&1 &
+          sleep 5
+          curl -fsS -o /dev/null http://127.0.0.1:8899/up
+          curl -fsS -o /dev/null http://127.0.0.1:8899/login
+          api=http://127.0.0.1:8899/api/control-discord/v1/serveurs
+          test "$(curl -s -o /dev/null -w '%{http_code}' $api)" = 401
+          curl -fsS -H "Authorization: Bearer $(grep -oE '^[A-Za-z0-9]{64}$' jeton.txt)" $api

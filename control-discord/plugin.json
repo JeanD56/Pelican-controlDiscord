@@ -1,0 +1,14 @@
+{
+    "id": "control-discord",
+    "name": "Control Discord",
+    "author": "JeanD56",
+    "version": "1.0.0",
+    "description": "Pilote les serveurs depuis des messages Discord : état, mesures et boutons, avec les droits de Pelican.",
+    "category": "plugin",
+    "url": "https://github.com/JeanD56/Pelican-controlDiscord",
+    "namespace": "JeanD56\\ControlDiscord",
+    "class": "ControlDiscordPlugin",
+    "panels": ["admin"],
+    "panel_version": "^1.0.0",
+    "api_version": 1
+}
